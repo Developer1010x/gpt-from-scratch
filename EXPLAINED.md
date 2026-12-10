@@ -6,9 +6,9 @@ gradient step, and then generation. Each section points at the code that impleme
 
 ---
 
-## 1. Tokenization and byte-level BPE (`gpt/tokenizer.py`)
+## 1. Tokenisation and byte-level BPE (`gpt/tokenizer.py`)
 
-A neural net consumes integers, not strings. A tokenizer maps text to a sequence of
+A neural net consumes integers, not strings. A tokeniser maps text to a sequence of
 integer ids and back.
 
 **Why bytes?** UTF-8 encodes any string as a sequence of bytes (values 0–255). If the
@@ -26,7 +26,7 @@ frequent chunks:
 5. Repeat until the vocabulary hits the target size (1024 here → 768 merges).
 
 Later merges build on earlier ones: `(256, 101)` = `"the"`, then `(32, 257)` = `" the"`.
-The learned **merge list, in order**, is the whole tokenizer. The file `tokenizer.json`
+The learned **merge list, in order**, is the whole tokeniser. The file `tokenizer.json`
 is just that list.
 
 **Encoding** new text replays the merges: for each chunk, repeatedly find the adjacent pair
@@ -38,7 +38,7 @@ with training.
 the bytes and UTF-8 decode. A model can emit a sequence that ends halfway through a
 multi-byte character, so decode uses `errors="replace"` rather than crashing.
 
-**Pre-tokenization.** Before BPE, a regex splits text into words, numbers, punctuation
+**Pre-tokenisation.** Before BPE, a regex splits text into words, numbers, punctuation
 runs and whitespace (`SPLIT_PATTERN`). Merges never cross those boundaries, so you never
 get tokens like `"dog."` or `"e t"`, and the vocabulary is spent on reusable pieces. A
 leading space is attached to words (`" the"`), which is why GPT tokens often start with
@@ -268,12 +268,12 @@ They compose: temperature first, then top-k, then top-p, then `torch.multinomial
 | File | What to read for |
 |------|------------------|
 | `gpt/tokenizer.py` | `train` (pair counting and merging loop), `_encode_chunk` (replaying merges by rank), `save`/`load` (the merge list *is* the model). |
-| `gpt/data.py` | Strips the Gutenberg licence header/footer, trains the tokenizer, encodes the book, writes `train.bin`/`val.bin` as `uint16` (vocab < 65536). Last 10% of the book is validation, so val text is genuinely unseen. |
+| `gpt/data.py` | Strips the Gutenberg licence header/footer, trains the tokeniser, encodes the book, writes `train.bin`/`val.bin` as `uint16` (vocab < 65536). Last 10% of the book is validation, so val text is genuinely unseen. |
 | `gpt/model.py` | `GPTConfig`; `CausalSelfAttention` (explicit attention + optional SDPA + KV cache); `MLP`; `Block` (pre-norm residual); `GPT` (embeddings, tying, init, forward, `generate`); `sample_next`. |
 | `gpt/train.py` | `TrainConfig`; `lr_at` (warmup + cosine); `get_batch`; `estimate_loss`; `configure_optimizer` (decay groups); `train` (the loop); `parse_args` (every dataclass field becomes a CLI flag). |
 | `gpt/sample.py` | Loads a checkpoint with `weights_only=True` (no arbitrary unpickling) and generates text. |
 | `gpt/bench.py` | Times greedy decoding with and without the cache, syncs the MPS queue before reading the clock, reports the median of N runs, and refuses to print numbers if the two outputs differ. |
-| `tests/` | Tokenizer round trips (incl. unicode/emoji), merge order, save/load; output shapes; weight tying; causality via both perturbation and gradients; explicit vs SDPA; cache vs no-cache (logits and generated tokens); sampling filters; LR schedule; overfitting a single batch (the classic "can it learn at all" smoke test). |
+| `tests/` | Tokeniser round trips (incl. unicode/emoji), merge order, save/load; output shapes; weight tying; causality via both perturbation and gradients; explicit vs SDPA; cache vs no-cache (logits and generated tokens); sampling filters; LR schedule; overfitting a single batch (the classic "can it learn at all" smoke test). |
 
 ---
 

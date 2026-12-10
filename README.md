@@ -1,13 +1,13 @@
 # gpt-from-scratch
 
 A small GPT-style language model built end to end in PyTorch: my own byte-level BPE
-tokenizer, a decoder-only transformer with hand-written causal attention, a training loop,
+tokeniser, a decoder-only transformer with hand-written causal attention, a training loop,
 and KV-cache inference with a benchmark. It trains on *Pride and Prejudice* (Project
 Gutenberg, public domain) in under 10 minutes on an Apple M4 laptop.
 
 The goal is understanding, not scale: every component is short enough to read in one
 sitting, and the tests check the properties that matter (causality, cache correctness,
-lossless tokenization). See **[EXPLAINED.md](EXPLAINED.md)** for a step-by-step walkthrough
+lossless tokenisation). See **[EXPLAINED.md](EXPLAINED.md)** for a step-by-step walkthrough
 of the maths and code.
 
 ## Quickstart
@@ -62,7 +62,7 @@ Every config field is a CLI flag, e.g.
 All numbers below are from real runs on an Apple M4 (macOS, PyTorch 2.15, MPS backend).
 
 **Data** (`make data`): 728,714 characters → 259,143 tokens (2.85 bytes/token). The
-tokenizer trained in 15.3 s. Split: first 90% train (233,229 tokens), last 10% validation
+tokeniser trained in 15.3 s. Split: first 90% train (233,229 tokens), last 10% validation
 (25,914 tokens).
 
 **Training** (`make train`, defaults: batch 32 × 256 tokens, AdamW lr 1e-3, 100-step
@@ -123,6 +123,7 @@ gpt/
   train.py       TrainConfig, warmup+cosine LR, AdamW, grad clipping, eval, checkpointing, CLI
   sample.py      load checkpoint (weights_only) and generate
   bench.py       tokens/sec with vs without KV cache
+docs/            requirements and design
 tests/
   test_tokenizer.py   round trips (incl. unicode/emoji), merge order, early stop, save/load
   test_model.py       shapes, weight tying, causal mask (perturbation + gradient),
@@ -142,13 +143,19 @@ tests/
 - **Simple KV cache.** Keys and values are grown with `torch.cat` every step (an O(S)
   copy) rather than written into a preallocated buffer. Fine at 256 tokens; a real
   server would preallocate or page the cache.
-- **Tokenizer training is pure Python**: it recounts all pairs every merge, which is
+- **Tokeniser training is pure Python**: it recounts all pairs every merge, which is
   O(merges × corpus). 15 s here; it would not scale to gigabytes. The pre-tokenizer
   regex uses ASCII letter classes (stdlib `re` has no `\p{L}`), so non-English words are
   split more coarsely, though they still round-trip exactly.
 - **No performance tricks**: fp32 only, no mixed precision, no `torch.compile`,
   single device, batch-1 benchmark.
 - **Benchmark numbers are one machine, one run of `make bench`**; expect some variance.
+
+## Documentation
+
+- [Requirements](docs/REQUIREMENTS.md)
+- [Design](docs/DESIGN.md)
+- [Explained](EXPLAINED.md)
 
 ## Data source
 
